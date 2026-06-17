@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Manejo de Deudas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #F6F2E9;
+    --paper-card: #FFFDF8;
+    --ink: #211F1B;
+    --ink-soft: #5C5749;
+    --rule: #DCD2B8;
+    --rust: #A3402A;
+    --rust-soft: #F1DCD3;
+    --green: #2E6C4C;
+    --green-soft: #DCE9DE;
+    --brass: #B5852C;
+    --brass-soft: #F1E3C4;
+  }
+
+  *{ box-sizing: border-box; }
+  html, body{ margin:0; padding:0; }
+  body{
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page{
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 48px 24px 80px;
+  }
+
+  /* ---------- Masthead ---------- */
+  .masthead{
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 18px;
+    margin-bottom: 36px;
+  }
+  .eyebrow{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    color: var(--ink-soft);
+    margin-bottom: 6px;
+  }
+  .masthead h1{
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: clamp(28px, 5vw, 42px);
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  .masthead p{
+    font-size: 14px;
+    color: var(--ink-soft);
+    max-width: 540px;
+    margin: 10px 0 0;
+    line-height: 1.5;
+  }
+
+  /* ---------- Total ledger ---------- */
+  .ledger-total{
+    position: relative;
+    background: var(--paper-card);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 36px 32px 30px;
+    margin-bottom: 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    overflow: hidden;
+  }
+  .total-label{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    color: var(--ink-soft);
+    margin-bottom: 10px;
+  }
+  .total-amount{
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 700;
+    font-size: clamp(36px, 8vw, 58px);
+    line-height: 1;
+    color: var(--ink);
+    transition: color 0.25s ease;
+  }
+  .total-sub{
+    margin-top: 14px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: var(--rule);
+    color: var(--ink-soft);
+    transition: background 0.25s ease, color 0.25s ease;
+  }
+  .total-sub.up{ background: var(--rust-soft); color: var(--rust); }
+  .total-sub.down{ background: var(--green-soft); color: var(--green); }
+
+  .stamp{
+    position: absolute;
+    top: 18px;
+    right: 22px;
+    width: 84px;
+    height: 84px;
+    border: 2px dashed var(--ink-soft);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: rotate(-9deg);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-align: center;
+    color: var(--ink-soft);
+    opacity: 0.55;
+    line-height: 1.2;
+    padding: 6px;
+  }
+  .stamp.up{ border-color: var(--rust); color: var(--rust); opacity: 0.85; }
+  .stamp.down{ border-color: var(--green); color: var(--green); opacity: 0.85; }
+
+  /* ---------- Accounts ---------- */
+  .section-heading{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    color: var(--ink-soft);
+    margin: 0 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .accounts{
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+  .account-card{
+    background: var(--paper-card);
+    border: 1px solid var(--rule);
+    border-top: 4px solid var(--ink-soft);
+    border-radius: 4px;
+    padding: 18px 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .account-card[data-account="banco"]{ border-top-color: var(--brass); }
+  .account-card[data-account="novaventa"]{ border-top-color: var(--rust); }
+  .account-card[data-account="otro"]{ border-top-color: var(--green); }
+
+  .account-name{
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0.06em;
+  }
+  .account-display{
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 700;
+    font-size: 22px;
+  }
+  .account-card label{
+    font-size: 11px;
+    color: var(--ink-soft);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .account-card input{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    padding: 7px 8px;
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .account-card input:focus-visible{
+    outline: 2px solid var(--brass);
+    outline-offset: 1px;
+  }
+
+  /* ---------- Actions ---------- */
+  .actions{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+  .action-panel{
+    background: var(--paper-card);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .action-panel h2{
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 600;
+    margin: 0;
+  }
+  .action-panel .hint{
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    margin: -6px 0 0;
+    line-height: 1.4;
+  }
+  .action-panel label{
+    font-size: 12px;
+    color: var(--ink-soft);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .action-panel select, .action-panel input{
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    padding: 9px 10px;
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .action-panel input{ font-family: 'IBM Plex Mono', monospace; }
+  .action-panel select:focus-visible, .action-panel input:focus-visible{
+    outline: 2px solid var(--brass);
+    outline-offset: 1px;
+  }
+  .action-panel button{
+    margin-top: 4px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 11px 16px;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: filter 0.15s ease;
+  }
+  .action-panel button:hover{ filter: brightness(0.92); }
+  .action-panel button:focus-visible{ outline: 2px solid var(--ink); outline-offset: 2px; }
+  .payment button{ background: var(--green); color: #fff; }
+  .expense button{ background: var(--rust); color: #fff; }
+
+  .status-msg{
+    font-size: 12px;
+    font-family: 'IBM Plex Mono', monospace;
+    min-height: 16px;
+  }
+  .status-msg.error{ color: var(--rust); }
+  .status-msg.ok{ color: var(--green); }
+
+  /* ---------- History ---------- */
+  .history table{
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+  }
+  .history thead th{
+    text-align: left;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--ink-soft);
+    font-weight: 600;
+    border-bottom: 1px solid var(--ink);
+    padding: 8px 6px;
+  }
+  .history tbody td{
+    padding: 9px 6px;
+    border-bottom: 1px dashed var(--rule);
+  }
+  .history tbody tr:last-child td{ border-bottom: none; }
+  .tag{
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .tag.abono{ background: var(--green-soft); color: var(--green); }
+  .tag.gasto{ background: var(--rust-soft); color: var(--rust); }
+  .empty-row td{
+    text-align: center;
+    color: var(--ink-soft);
+    font-style: italic;
+    padding: 22px 6px;
+  }
+
+  .reset-row{
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 14px;
+  }
+  .reset-row button{
+    font-family: 'Inter', sans-serif;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    background: none;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    padding: 7px 14px;
+    cursor: pointer;
+  }
+  .reset-row button:hover{ border-color: var(--ink-soft); color: var(--ink); }
+
+  @media (max-width: 720px){
+    .accounts{ grid-template-columns: 1fr; }
+    .actions{ grid-template-columns: 1fr; }
+    .stamp{ position: static; transform: rotate(-9deg); margin-bottom: 14px; }
+    .ledger-total{ padding-top: 24px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <header class="masthead">
+    <div class="eyebrow">SIMULADOR · GESTIÓN DE DEUDAS</div>
+    <h1>Mi cartera de deudas</h1>
+    <p>Ajusta el saldo de cada cuenta, registra abonos y gastos, y observa cómo se mueve tu deuda total en tiempo real.</p>
+  </header>
+
+  <section class="ledger-total">
+    <div class="stamp" id="stamp">SIN<br>MOVIMIENTO</div>
+    <div class="total-label">SALDO TOTAL ADEUDADO</div>
+    <div class="total-amount" id="totalAmount">$0</div>
+    <div class="total-sub" id="totalSub">Aún no hay movimientos registrados</div>
+  </section>
+
+  <h2 class="section-heading">CUENTAS</h2>
+  <section class="accounts">
+
+    <article class="account-card" data-account="banco">
+      <span class="account-name">BANCO</span>
+      <div class="account-display" id="display-banco">$0</div>
+      <label>Saldo actual
+        <input type="number" id="input-banco" min="0" step="1000" value="2500000">
+      </label>
+    </article>
+
+    <article class="account-card" data-account="novaventa">
+      <span class="account-name">NOVAVENTA</span>
+      <div class="account-display" id="display-novaventa">$0</div>
+      <label>Saldo actual
+        <input type="number" id="input-novaventa" min="0" step="1000" value="850000">
+      </label>
+    </article>
+
+    <article class="account-card" data-account="otro">
+      <span class="account-name">OTRO</span>
+      <div class="account-display" id="display-otro">$0</div>
+      <label>Saldo actual
+        <input type="number" id="input-otro" min="0" step="1000" value="400000">
+      </label>
+    </article>
+
+  </section>
+
+  <h2 class="section-heading">MOVIMIENTOS</h2>
+  <section class="actions">
+
+    <div class="action-panel payment">
+      <h2>Registrar abono</h2>
+      <p class="hint">Un abono se resta de la cuenta elegida y disminuye el saldo total.</p>
+      <label>Cuenta destino
+        <select id="payment-account">
+          <option value="banco">BANCO</option>
+          <option value="novaventa">NOVAVENTA</option>
+          <option value="otro">OTRO</option>
+          <option value="proporcional">Repartir entre las tres cuentas</option>
+        </select>
+      </label>
+      <label>Monto del abono
+        <input type="number" id="payment-amount" min="0" step="1000" placeholder="0">
+      </label>
+      <button id="apply-payment" type="button">Aplicar abono</button>
+      <div class="status-msg" id="payment-status"></div>
+    </div>
+
+    <div class="action-panel expense">
+      <h2>Registrar gasto</h2>
+      <p class="hint">Un gasto se suma a la cuenta elegida y aumenta el saldo total.</p>
+      <label>Cuenta destino
+        <select id="expense-account">
+          <option value="banco">BANCO</option>
+          <option value="novaventa">NOVAVENTA</option>
+          <option value="otro">OTRO</option>
+        </select>
+      </label>
+      <label>Monto del gasto
+        <input type="number" id="expense-amount" min="0" step="1000" placeholder="0">
+      </label>
+      <button id="apply-expense" type="button">Agregar gasto</button>
+      <div class="status-msg" id="expense-status"></div>
+    </div>
+
+  </section>
+
+  <h2 class="section-heading">REGISTRO DE MOVIMIENTOS</h2>
+  <section class="history">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Tipo</th>
+          <th>Cuenta</th>
+          <th>Monto</th>
+          <th>Saldo total resultante</th>
+        </tr>
+      </thead>
+      <tbody id="history-body">
+        <tr class="empty-row"><td colspan="5">Todavía no has registrado ningún abono ni gasto.</td></tr>
+      </tbody>
+    </table>
+    <div class="reset-row">
+      <button id="reset-all" type="button">Reiniciar simulación</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  const ACCOUNT_LABELS = { banco: 'BANCO', novaventa: 'NOVAVENTA', otro: 'OTRO' };
+  const DEFAULTS = { banco: 2500000, novaventa: 850000, otro: 400000 };
+
+  let balances = { ...DEFAULTS };
+  let lastTotal = sumBalances();
+  let movementCount = 0;
+
+  const fmt = (n) => new Intl.NumberFormat('es-CO', {
+    style: 'currency', currency: 'COP', maximumFractionDigits: 0
+  }).format(Math.round(n));
+
+  function sumBalances(){
+    return balances.banco + balances.novaventa + balances.otro;
+  }
+
+  function refreshAccountDisplays(){
+    document.getElementById('display-banco').textContent = fmt(balances.banco);
+    document.getElementById('display-novaventa').textContent = fmt(balances.novaventa);
+    document.getElementById('display-otro').textContent = fmt(balances.otro);
+  }
+
+  function refreshTotal(showDelta){
+    const total = sumBalances();
+    document.getElementById('totalAmount').textContent = fmt(total);
+
+    const sub = document.getElementById('totalSub');
+    const stamp = document.getElementById('stamp');
+
+    if (showDelta){
+      const delta = total - lastTotal;
+      sub.classList.remove('up', 'down');
+      stamp.classList.remove('up', 'down');
+
+      if (delta > 0){
+        sub.textContent = `Aumentó ${fmt(delta)} en el último movimiento`;
+        sub.classList.add('up');
+        stamp.classList.add('up');
+        stamp.innerHTML = 'DEUDA<br>EN ALZA';
+      } else if (delta < 0){
+        sub.textContent = `Disminuyó ${fmt(Math.abs(delta))} en el último movimiento`;
+        sub.classList.add('down');
+        stamp.classList.add('down');
+        stamp.innerHTML = 'DEUDA<br>A LA BAJA';
+      } else {
+        sub.textContent = 'Sin cambio frente al movimiento anterior';
+        stamp.innerHTML = 'SIN<br>CAMBIO';
+      }
+    }
+    lastTotal = total;
+  }
+
+  function addHistoryRow(type, accountLabel, amount, resultingTotal){
+    movementCount += 1;
+    const tbody = document.getElementById('history-body');
+    const emptyRow = tbody.querySelector('.empty-row');
+    if (emptyRow) emptyRow.remove();
+
+    const tr = document.createElement('tr');
+    const tagClass = type === 'Abono' ? 'abono' : 'gasto';
+    const sign = type === 'Abono' ? '−' : '+';
+
+    tr.innerHTML = `
+      <td>${movementCount}</td>
+      <td><span class="tag ${tagClass}">${type}</span></td>
+      <td>${accountLabel}</td>
+      <td>${sign} ${fmt(amount)}</td>
+      <td>${fmt(resultingTotal)}</td>
+    `;
+    tbody.prepend(tr);
+  }
+
+  function setStatus(elId, message, kind){
+    const el = document.getElementById(elId);
+    el.textContent = message;
+    el.classList.remove('error', 'ok');
+    if (kind) el.classList.add(kind);
+  }
+
+  // Manual edits to each account's balance
+  ['banco', 'novaventa', 'otro'].forEach((key) => {
+    document.getElementById(`input-${key}`).addEventListener('input', (e) => {
+      const val = Math.max(0, Number(e.target.value) || 0);
+      balances[key] = val;
+      refreshAccountDisplays();
+      refreshTotal(false);
+    });
+  });
+
+  // Apply a payment (abono)
+  document.getElementById('apply-payment').addEventListener('click', () => {
+    const accountSel = document.getElementById('payment-account').value;
+    const amountInput = document.getElementById('payment-amount');
+    const amount = Number(amountInput.value);
+
+    if (!amount || amount <= 0){
+      setStatus('payment-status', 'Ingresa un monto mayor a cero para registrar el abono.', 'error');
+      return;
+    }
+
+    let label;
+    if (accountSel === 'proporcional'){
+      const total = sumBalances();
+      if (total <= 0){
+        setStatus('payment-status', 'No hay deuda pendiente para repartir el abono.', 'error');
+        return;
+      }
+      ['banco', 'novaventa', 'otro'].forEach((key) => {
+        const share = balances[key] / total;
+        balances[key] = Math.max(0, balances[key] - amount * share);
+      });
+      label = 'Las tres cuentas';
+    } else {
+      balances[accountSel] = Math.max(0, balances[accountSel] - amount);
+      label = ACCOUNT_LABELS[accountSel];
+    }
+
+    ['banco', 'novaventa', 'otro'].forEach((key) => {
+      document.getElementById(`input-${key}`).value = Math.round(balances[key]);
+    });
+
+    refreshAccountDisplays();
+    refreshTotal(true);
+    addHistoryRow('Abono', label, amount, sumBalances());
+    setStatus('payment-status', `Abono de ${fmt(amount)} aplicado correctamente.`, 'ok');
+    amountInput.value = '';
+  });
+
+  // Apply an expense (gasto)
+  document.getElementById('apply-expense').addEventListener('click', () => {
+    const accountSel = document.getElementById('expense-account').value;
+    const amountInput = document.getElementById('expense-amount');
+    const amount = Number(amountInput.value);
+
+    if (!amount || amount <= 0){
+      setStatus('expense-status', 'Ingresa un monto mayor a cero para registrar el gasto.', 'error');
+      return;
+    }
+
+    balances[accountSel] += amount;
+    document.getElementById(`input-${accountSel}`).value = Math.round(balances[accountSel]);
+
+    refreshAccountDisplays();
+    refreshTotal(true);
+    addHistoryRow('Gasto', ACCOUNT_LABELS[accountSel], amount, sumBalances());
+    setStatus('expense-status', `Gasto de ${fmt(amount)} agregado a ${ACCOUNT_LABELS[accountSel]}.`, 'ok');
+    amountInput.value = '';
+  });
+
+  // Reset everything
+  document.getElementById('reset-all').addEventListener('click', () => {
+    balances = { ...DEFAULTS };
+    ['banco', 'novaventa', 'otro'].forEach((key) => {
+      document.getElementById(`input-${key}`).value = DEFAULTS[key];
+    });
+    movementCount = 0;
+    document.getElementById('history-body').innerHTML =
+      '<tr class="empty-row"><td colspan="5">Todavía no has registrado ningún abono ni gasto.</td></tr>';
+    document.getElementById('stamp').classList.remove('up', 'down');
+    document.getElementById('stamp').innerHTML = 'SIN<br>MOVIMIENTO';
+    document.getElementById('totalSub').classList.remove('up', 'down');
+    document.getElementById('totalSub').textContent = 'Aún no hay movimientos registrados';
+    setStatus('payment-status', '', null);
+    setStatus('expense-status', '', null);
+    refreshAccountDisplays();
+    lastTotal = sumBalances();
+    refreshTotal(false);
+  });
+
+  // Initial render
+  refreshAccountDisplays();
+  refreshTotal(false);
+</script>
+
+</body>
+</html>
